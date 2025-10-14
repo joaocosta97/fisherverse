@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "217023744943",
+    "project_id": "fisherverse-9d3de",
+    "storage_bucket": "fisherverse-9d3de.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:217023744943:android:ee45896bdfc730cffa3d5a",
+        "android_client_info": {
+          "package_name": "com.example.fisherverse"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAj3F_UbAo1GFqGcr58XVHeePmScIKpe4E"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
