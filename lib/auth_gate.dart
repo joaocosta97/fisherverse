@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'screens/auth/login_screen.dart'; // Importa o ecrã de login
-import 'screens/home/home_screen.dart'; // Importa o ecrã principal
+import 'screens/auth/login_screen.dart';
+import 'main_scaffold.dart'; // <--- ALTERAÇÃO AQUI
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -9,17 +9,13 @@ class AuthGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      // Aqui está a magia: estamos a "ouvir" em tempo real as mudanças no estado de autenticação
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        // Se ainda não temos uma resposta do Firebase, mostramos um ecrã de carregamento
         if (!snapshot.hasData) {
           return const LoginScreen();
         }
 
-        // Se temos uma resposta (um "snapshot" com dados), significa que há um utilizador logado!
-        // Então, mostramos o ecrã principal da app.
-        return const HomeScreen();
+        return const MainScaffold(); // <--- E AQUI
       },
     );
   }
