@@ -29,7 +29,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     }
   }
 
-  // A NOVA LÓGICA DE PUBLICAÇÃO!
   Future<void> _publishPost() async {
     if (_pickedImage == null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -44,9 +43,11 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     });
 
     try {
-      // 1. Obter o ID do utilizador atual
+      // 1. Obter o utilizador atual
       final user = FirebaseAuth.instance.currentUser;
-      if (user == null) return; // Segurança extra
+      if (user == null) {
+        throw Exception("Utilizador não autenticado.");
+      }
 
       // 2. Criar uma referência única para o ficheiro no Firebase Storage
       final fileName =
@@ -69,8 +70,10 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       // 5. Guardar os dados do post no Firestore
       await FirebaseFirestore.instance.collection('posts').add({
         'authorUid': user.uid,
+        // **** ESTA É A LINHA ATUALIZADA ****
+        'authorName': user.displayName ?? 'Pescador Anónimo',
         'imageURL': downloadUrl,
-        'caption': _captionController.text,
+        'caption': _captionController.text.trim(),
         'timestamp': FieldValue.serverTimestamp(), // Usa a hora do servidor
         'likes': [], // Lista vazia de 'gostos'
       });
@@ -81,12 +84,14 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
       }
     } catch (e) {
       // Tratar de erros
-      setState(() {
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ocorreu um erro ao publicar: $e')),
-      );
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Ocorreu um erro ao publicar: $e')),
+        );
+      }
     }
   }
 
@@ -113,7 +118,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
           : SingleChildScrollView(
               padding: const EdgeInsets.all(16.0),
               child: Column(
-                // ... o resto do código da UI fica exatamente igual ...
                 children: [
                   AspectRatio(
                     aspectRatio: 1,
