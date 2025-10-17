@@ -14,14 +14,19 @@ class CreatePostScreen extends StatefulWidget {
 }
 
 class _CreatePostScreenState extends State<CreatePostScreen> {
+  // Controladores para todos os campos de texto
   final TextEditingController _captionController = TextEditingController();
+  final TextEditingController _weightController = TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
+
   final ImagePicker _picker = ImagePicker();
 
   XFile? _pickedImage;
-  bool _isLoading = false; // Para mostrar o indicador de carregamento
+  bool _isLoading = false;
 
   Future<void> _pickImage() async {
-    final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
+    final XFile? image =
+        await _picker.pickImage(source: ImageSource.gallery, imageQuality: 80);
     if (image != null) {
       setState(() {
         _pickedImage = image;
@@ -43,47 +48,38 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
     });
 
     try {
-      // 1. Obter o utilizador atual
       final user = FirebaseAuth.instance.currentUser;
-      if (user == null) {
-        throw Exception("Utilizador não autenticado.");
-      }
+      if (user == null) throw Exception("Utilizador não autenticado.");
 
-      // 2. Criar uma referência única para o ficheiro no Firebase Storage
       final fileName =
           '${user.uid}-${DateTime.now().millisecondsSinceEpoch}.jpg';
       final storageRef =
           FirebaseStorage.instance.ref().child('post_images/$fileName');
 
-      // 3. Fazer o upload do ficheiro
       if (kIsWeb) {
-        // Na web, fazemos o upload a partir dos bytes
         await storageRef.putData(await _pickedImage!.readAsBytes());
       } else {
-        // Em mobile, fazemos o upload a partir do ficheiro
         await storageRef.putFile(File(_pickedImage!.path));
       }
 
-      // 4. Obter o URL de download da imagem
       final String downloadUrl = await storageRef.getDownloadURL();
 
-      // 5. Guardar os dados do post no Firestore
+      // Guardar os dados do post no Firestore, incluindo os novos campos
       await FirebaseFirestore.instance.collection('posts').add({
         'authorUid': user.uid,
-        // **** ESTA É A LINHA ATUALIZADA ****
         'authorName': user.displayName ?? 'Pescador Anónimo',
         'imageURL': downloadUrl,
         'caption': _captionController.text.trim(),
-        'timestamp': FieldValue.serverTimestamp(), // Usa a hora do servidor
-        'likes': [], // Lista vazia de 'gostos'
+        'weight': _weightController.text.trim(), // <--- NOVO
+        'location': _locationController.text.trim(), // <--- NOVO
+        'timestamp': FieldValue.serverTimestamp(),
+        'likes': [],
       });
 
-      // Se chegámos aqui, tudo correu bem!
       if (mounted) {
         Navigator.of(context).pop();
       }
     } catch (e) {
-      // Tratar de erros
       if (mounted) {
         setState(() {
           _isLoading = false;
@@ -103,7 +99,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
         backgroundColor: Colors.blue[800],
         foregroundColor: Colors.white,
         actions: [
-          // O botão de publicar agora está desativado durante o carregamento
           if (!_isLoading)
             TextButton(
               onPressed: _publishPost,
@@ -112,7 +107,6 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
             )
         ],
       ),
-      // Mostra um indicador de carregamento em tela cheia se estiver a fazer o upload
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -160,6 +154,30 @@ class _CreatePostScreenState extends State<CreatePostScreen> {
                       border: OutlineInputBorder(),
                     ),
                     maxLines: 4,
+                  ),
+                  const SizedBox(height: 20),
+                  // O novo campo para o Peso
+                  TextField(
+                    controller: _weightController,
+                    decoration: const InputDecoration(
+                      labelText: 'Peso (opcional)',
+                      hintText: 'Ex: 2.5 kg',
+                      prefixIcon: Icon(Icons.monitor_weight_outlined),
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                  ),
+                  const SizedBox(height: 20),
+                  // O novo campo para a Localização
+                  TextField(
+                    controller: _locationController,
+                    decoration: const InputDecoration(
+                      labelText: 'Localização (opcional)',
+                      hintText: 'Ex: Barragem de Alqueva',
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                      border: OutlineInputBorder(),
+                    ),
                   ),
                 ],
               ),

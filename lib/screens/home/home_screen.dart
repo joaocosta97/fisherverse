@@ -1,12 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:fisherverse/screens/home/post_card.dart'; // O nosso widget para cada post
+import 'package:fisherverse/screens/home/post_card.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // Função para fazer logout
+  // A função de logout foi movida para a página de Definições,
+  // mas podemos mantê-la aqui por enquanto, se preferir.
+  // Para uma melhor organização, vamos movê-la no futuro.
   void _logout() {
     FirebaseAuth.instance.signOut();
   }
@@ -26,50 +28,50 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      // O nosso "Ouvinte" da base de dados
+      // O "Ouvinte" da base de dados que se atualiza em tempo real
       body: StreamBuilder<QuerySnapshot>(
-        // A nossa "Pergunta" ao Firestore
+        // A "pergunta" que fazemos ao Firestore
         stream: FirebaseFirestore.instance
             .collection('posts')
             .orderBy('timestamp',
                 descending: true) // Ordenar do mais recente para o mais antigo
-            .snapshots(), // .snapshots() é o que torna isto tempo-real
+            .snapshots(),
         builder: (context, snapshot) {
           // Gerir os diferentes estados da ligação
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-                child: CircularProgressIndicator()); // A carregar...
+            return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
             return const Center(
-                child: Text('Ocorreu um erro ao carregar o feed.')); // Erro
+                child: Text('Ocorreu um erro ao carregar o feed.'));
           }
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
             return const Center(
-                child: Text(
-                    'Ainda não há publicações. Sê o primeiro!')); // Feed vazio
+                child: Text('Ainda não há publicações. Sê o primeiro!'));
           }
 
-          // Se temos dados, construímos a nossa lista!
+          // Se temos dados, guardamo-los numa variável
           final posts = snapshot.data!.docs;
 
+          // Construímos a lista visual
           return ListView.builder(
             itemCount: posts.length,
             itemBuilder: (context, index) {
-              // Extrair os dados de cada documento de post
+              // Para cada item na lista, extraímos os dados
               final postData = posts[index].data() as Map<String, dynamic>;
-              // **** ALTERAÇÃO 1: Obter o ID único do documento ****
               final postId = posts[index].id;
 
-              // Passamos todos os dados necessários para o nosso widget PostCard
+              // E passamos esses dados para o widget PostCard
               return PostCard(
-                // **** ALTERAÇÃO 2: Passar os novos dados para o PostCard ****
                 postId: postId,
-                likes: List<String>.from(postData['likes'] ??
-                    []), // Converte a lista de 'gostos' de forma segura
                 authorName: postData['authorName'] ?? 'Anónimo',
                 imageUrl: postData['imageURL'],
-                caption: postData['caption'],
+                caption: postData['caption'] ?? '',
+                likes: List<String>.from(postData['likes'] ?? []),
+                // **** ESTAS SÃO AS LINHAS ATUALIZADAS ****
+                weight: postData['weight'] ?? '',
+                location: postData['location'] ?? '',
+                // *****************************************
               );
             },
           );
