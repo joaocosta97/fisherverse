@@ -1,0 +1,283 @@
+Objective: Create a multi-platform mobile application (initially focused on the web) named FisherVerse, using Flutter for the frontend and Firebase as the backend.
+
+Core Concept: FisherVerse aims to be the indispensable digital ecosystem for modern fishermen in Portugal. It combines a niche social network (focused on sharing catches) with useful fishing tools. It should become the go-to application for the Portuguese fishing community.
+
+Target Audience: Amateur and sport fishermen in Portugal.
+
+Design Philosophy:
+
+Clean, beautiful, simple, and functional.
+
+Intuitive and easy-to-use interface.
+
+Primary focus on visual content (photographs of catches).
+
+Clear navigation via a bottom navigation bar.
+
+Color palette inspired by the Portuguese sea and coast (blues, sand tones, with a vibrant accent like coral for actions).
+
+Required Technologies:
+
+Frontend: Flutter (Dart)
+
+Backend: Firebase
+
+Authentication: Firebase Authentication
+
+Database: Cloud Firestore
+
+File Storage: Firebase Storage
+
+Essential Features (MVP - Minimum Viable Product - Already Implemented):
+
+Complete Authentication System:
+
+Login/Registration Screen (LoginScreen):
+
+Clean design with app logo/icon.
+
+"Login" mode and "Create Account" mode, switchable via a TextButton.
+
+Create Account Mode: Fields for Username (unique), Full Name, Email, and Password (minimum 6 characters).
+
+Login Mode: Single field for Email or Username, and a field for Password.
+
+Registration Logic:
+
+Check Firestore to see if the chosen username (converted to lowercase) already exists in the users collection. If so, show an error.
+
+Create the user in Firebase Authentication using createUserWithEmailAndPassword.
+
+Update the Authentication profile with the displayName (Full Name) using updateDisplayName.
+
+Create a new document in the users collection in Firestore, using the user's uid as the document ID, containing the fields: uid, username (lowercase), displayName, email, photoURL (initially null), bio (initially empty).
+
+Login Logic:
+
+Check if the entered identifier contains "@".
+
+If it doesn't contain "@", assume it's a username. Query the users collection in Firestore to find the document with that username. If found, get the associated email. If not found, show a "user not found" error.
+
+Use the email (original or found) to sign in with signInWithEmailAndPassword.
+
+Display clear and user-friendly error messages for common issues (wrong password, email already exists, username already exists, etc.).
+
+Show a loading indicator (CircularProgressIndicator) during network operations.
+
+Session Management (Auth Gate): Use a StreamBuilder (FirebaseAuth.instance.authStateChanges()) as the main widget (AuthGate) that directs the user to the Login screen if not authenticated, or to the main app screen (MainScaffold) if authenticated.
+
+Main App Structure (MainScaffold):
+
+Use a Scaffold with a BottomNavigationBar.
+
+Bottom Navigation Bar: With 5 items:
+
+Feed (Icon: home)
+
+Map (Icon: map) - Placeholder Screen
+
+Central Floating Action Button (see below)
+
+Diary (Icon: book) - Placeholder Screen
+
+Profile (Icon: person)
+
+Central Floating Action Button (FloatingActionButton):
+
+Positioned in the center dock of the BottomNavigationBar (centerDocked).
+
+Icon: add_a_photo or similar.
+
+When clicked, navigates to CreatePostScreen.
+
+Post Feed (HomeScreen):
+
+Main screen of the app (first navigation item).
+
+AppBar with the title "FisherVerse Feed" and a Logout button (calling FirebaseAuth.instance.signOut()).
+
+Use a StreamBuilder connected to the posts collection in Firestore.
+
+The query must order posts by timestamp descending.
+
+Utilize a ListView.builder to display the posts.
+
+Each list item should be a custom PostCard widget.
+
+Show appropriate loading indicators, error messages, or "feed empty" messages based on the StreamBuilder state.
+
+Post Card (PostCard Widget):
+
+StatefulWidget to manage the "Like" state.
+
+Receives parameters: postId, authorName, imageUrl, caption, likes (List of Strings), weight, location.
+
+Visual Structure: Card with a Column.
+
+Header: Author's name (authorName).
+
+Body: Post image (Image.network from imageUrl), with a loadingBuilder to show CircularProgressIndicator.
+
+Details (Optional): A Row displaying icons and text for weight and location, only if these fields are not empty.
+
+Caption: The caption text.
+
+Footer: A Row with:
+
+IconButton (heart favorite_border or favorite). Icon and color change if currentUser.uid is in the likes list. Calls toggleLike function when pressed.
+
+Text displaying the like count (likes.length).
+
+toggleLike Logic:
+
+Get the post document reference in Firestore using postId.
+
+Check if currentUser.uid is in the likes list.
+
+If it is, use FieldValue.arrayRemove to remove it.
+
+If it isn't, use FieldValue.arrayUnion to add it.
+
+Post Creation Screen (CreatePostScreen):
+
+AppBar with title "New Catch" and a "Publish" button.
+
+Interface with:
+
+Square area (AspectRatio 1:1) for image preview. If no image is selected, show an icon and text "Tap to choose an image". Calls _pickImage function when tapped.
+
+Multi-line TextField for the caption.
+
+Optional TextField for weight (with numeric/decimal keyboard).
+
+Optional TextField for location.
+
+_pickImage Logic: Use the image_picker package to get an image from the gallery (ImageSource.gallery). Store the selected image (XFile) in a state variable.
+
+_publishPost Logic:
+
+Show loading indicator.
+
+Verify an image was selected.
+
+Get the currentUser.
+
+Create a unique filename (e.g., userID-timestamp.jpg).
+
+Create a reference in Firebase Storage under the post_images/ path.
+
+Upload the image (use putData for web, putFile for mobile - detect with kIsWeb).
+
+Get the downloadUrl of the image.
+
+Add a new document to the posts collection in Firestore with fields: authorUid, authorName (obtained from currentUser.displayName), imageURL (the downloadUrl), caption, weight, location, timestamp (FieldValue.serverTimestamp()), likes (empty list []).
+
+On success, navigate back (Navigator.pop).
+
+Show error messages if anything fails.
+
+Hide loading indicator upon completion (success or error).
+
+Profile Screen (ProfileScreen):
+
+Use a main StreamBuilder connected to FirebaseAuth.instance.userChanges() to get the updated User in real-time.
+
+Use CustomScrollView with an expandable SliverAppBar.
+
+SliverAppBar:
+
+Display a CircleAvatar with the user's photoURL (or a person icon as fallback).
+
+Display the user's displayName (or email) as the title (centered).
+
+An Edit button (IconButton with pencil icon) that navigates to EditProfileScreen.
+
+Body:
+
+SliverToBoxAdapter with a nested StreamBuilder connected to the user's document in the users collection (users/currentUser.uid). Display the bio if it exists.
+
+StreamBuilder for the user's posts:
+
+Query the posts collection with .where('authorUid', isEqualTo: currentUser.uid) and .orderBy('timestamp', descending: true).
+
+Display the results in a SliverGrid (3 columns) showing only the images (Image.network).
+
+Show appropriate loading/error/empty states.
+
+Profile Editing Screen (EditProfileScreen):
+
+AppBar with title "Edit Profile" and a "Save" button.
+
+Use FutureBuilder to fetch current profile data (bio) from the user's document in the users collection.
+
+Interface with:
+
+CircleAvatar showing the current profile picture. A Stack with a camera IconButton overlay to call _pickImage.
+
+TextField for displayName, pre-filled with the current value.
+
+Multi-line TextField for bio, pre-filled with the current value.
+
+_pickImage Logic: Similar to CreatePostScreen.
+
+_saveProfile Logic:
+
+Show loading indicator.
+
+If a new image was chosen (_pickedImage != null):
+
+Create a reference in Firebase Storage under profile_pics/ named userID.jpg.
+
+Upload the new image (overwriting the old one).
+
+Get the downloadUrl.
+
+Update the displayName in Firebase Authentication (updateDisplayName).
+
+Update the photoURL in Firebase Authentication (updatePhotoURL) if a new image was uploaded.
+
+Update (or create) the document in the users collection in Firestore (users/currentUser.uid) using .set({...}, SetOptions(merge: true)), saving displayName, bio, and photoURL.
+
+On success, navigate back (Navigator.pop).
+
+Show success/error messages.
+
+Hide loading indicator.
+
+Firestore Data Structure:
+
+users Collection:
+
+Document ID: User's uid (from Firebase Auth)
+
+Fields: uid (String), username (String, lowercase), displayName (String), email (String), photoURL (String, nullable), bio (String, nullable)
+
+posts Collection:
+
+Document ID: Auto-generated by Firestore
+
+Fields: authorUid (String), authorName (String), imageURL (String), caption (String), weight (String, nullable), location (String, nullable), timestamp (Timestamp), likes (Array of Strings)
+
+Firestore Security Rules:
+
+users collection: allow read: if true;, allow write: if request.auth != null && request.auth.uid == userId;
+
+posts collection: allow read, write: if request.auth != null;
+
+Firebase Storage Security Rules:
+
+Allow read and write (read, write) only for authenticated users (if request.auth != null;).
+
+Initial Platform:
+
+Focus on compiling for Web (flutter run -d web-server). Code should be written to be compatible with mobile in the future.
+
+CORS Configuration: CORS must be configured on the Firebase Storage bucket to allow http://localhost:* to make GET requests (using gsutil).
+
+Expected Output:
+
+Organized Flutter/Dart code following best practices (e.g., widget separation, feature-based folder structure).
+
+Comments in the code explaining key logic.
+
+Clear instructions on any additional setup steps required.

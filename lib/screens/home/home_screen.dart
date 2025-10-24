@@ -1,17 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+// Já não precisamos do import do firebase_auth aqui
 import 'package:fisherverse/screens/home/post_card.dart';
 import 'package:flutter/material.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  // A função de logout foi movida para a página de Definições,
-  // mas podemos mantê-la aqui por enquanto, se preferir.
-  // Para uma melhor organização, vamos movê-la no futuro.
-  void _logout() {
-    FirebaseAuth.instance.signOut();
-  }
+  // A função _logout() foi REMOVIDA daqui
 
   @override
   Widget build(BuildContext context) {
@@ -20,13 +15,7 @@ class HomeScreen extends StatelessWidget {
         title: const Text('FisherVerse Feed'),
         backgroundColor: Colors.blue[800],
         foregroundColor: Colors.white,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Sair',
-            onPressed: _logout,
-          ),
-        ],
+        // **** A SECÇÃO 'actions: [...]' FOI COMPLETAMENTE REMOVIDA DAQUI ****
       ),
       // O "Ouvinte" da base de dados que se atualiza em tempo real
       body: StreamBuilder<QuerySnapshot>(
@@ -68,10 +57,8 @@ class HomeScreen extends StatelessWidget {
                 imageUrl: postData['imageURL'],
                 caption: postData['caption'] ?? '',
                 likes: List<String>.from(postData['likes'] ?? []),
-                // **** ESTAS SÃO AS LINHAS ATUALIZADAS ****
                 weight: postData['weight'] ?? '',
                 location: postData['location'] ?? '',
-                // *****************************************
               );
             },
           );
